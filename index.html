@@ -1,10 +1,1264 @@
 <!DOCTYPE html>
-<html>
-<body>
+<html lang="vi" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KeepFlow AI — Figma UI/UX Design System & Showcase</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
-<h1 style="background-color:powderblue;">This is a heading</h1>
-<p style="background-color:tomato;">This is a paragraph.</p>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        figma: {
+                            bg: '#1e1e1e',
+                            panel: '#2c2c2c',
+                            border: '#383838',
+                            hover: '#3a3a3a',
+                            blue: '#0d99ff',
+                            purple: '#9747ff',
+                            text: '#e5e5e5',
+                            muted: '#a3a3a3'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
 
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            background-color: #1e1e1e;
+            color: #e5e5e5;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        /* Figma Infinite Dot Grid Canvas */
+        #figma-viewport {
+            background-color: #1e1e1e;
+            background-image: radial-gradient(#383838 1.25px, transparent 1.25px);
+            background-size: 24px 24px;
+            cursor: grab;
+        }
+        #figma-viewport.panning {
+            cursor: grabbing !important;
+        }
+
+        /* Smooth Camera Transition when clicking Pages */
+        #figma-world {
+            transform-origin: 0 0;
+            will-change: transform;
+        }
+        #figma-world.smooth-camera {
+            transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* Artboard Styling */
+        .figma-artboard {
+            width: 1120px;
+            min-height: 700px;
+            background: #f8fafc;
+            color: #0f172a;
+            border-radius: 16px;
+            box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.65);
+            position: relative;
+            transition: outline 0.15s ease;
+        }
+        .figma-artboard.selected-artboard {
+            outline: 2px solid #0d99ff;
+            outline-offset: 2px;
+        }
+
+        /* Inspectable UI Elements inside Artboards */
+        .inspect-node {
+            position: relative;
+            cursor: pointer;
+            transition: outline 0.12s ease, transform 0.15s ease;
+        }
+        .inspect-node:hover {
+            outline: 1.5px solid #0d99ff;
+            outline-offset: 2px;
+        }
+        .inspect-node.active-node {
+            outline: 2px solid #9747ff !important;
+            outline-offset: 2px;
+        }
+        .inspect-node.active-node::after {
+            content: attr(data-component);
+            position: absolute;
+            top: -20px;
+            left: -2px;
+            background: #9747ff;
+            color: #fff;
+            font-family: 'Inter', sans-serif;
+            font-size: 10px;
+            font-weight: 600;
+            padding: 1px 6px;
+            border-radius: 4px 4px 0 0;
+            white-space: nowrap;
+            z-index: 30;
+        }
+
+        /* Custom Scrollbars for Panels */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #444444;
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #5a5a5a;
+        }
+
+        /* Presentation Mode Animations */
+        @keyframes slideFadeIn {
+            from { opacity: 0; transform: scale(0.97) translateY(10px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .present-animate {
+            animation: slideFadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col font-sans text-xs">
+
+    <!-- ==================== FIGMA TOP TOOLBAR ==================== -->
+    <header class="h-12 bg-figma-panel border-b border-figma-border px-3 flex items-center justify-between z-40 shrink-0">
+        <!-- Left Tools -->
+        <div class="flex items-center gap-1">
+            <!-- Figma Menu Icon -->
+            <div class="w-8 h-8 rounded-md hover:bg-figma-hover flex items-center justify-center text-white cursor-pointer mr-1" title="Figma Menu">
+                <svg class="w-4 h-4" viewBox="0 0 38 57" fill="none">
+                    <path d="M19 28.5A9.5 9.5 0 1 1 28.5 19 9.5 9.5 0 0 1 19 28.5Z" fill="#1ABCFE"/>
+                    <path d="M9.5 47.5A9.5 9.5 0 0 1 19 38v9.5a9.5 9.5 0 0 1-9.5 0Z" fill="#0ACF83"/>
+                    <path d="M19 0v19h9.5a9.5 9.5 0 1 0 0-19H19Z" fill="#FF7262"/>
+                    <path d="M0 9.5A9.5 9.5 0 0 0 9.5 19H19V0H9.5A9.5 9.5 0 0 0 0 9.5Z" fill="#F24E1E"/>
+                    <path d="M0 28.5A9.5 9.5 0 0 0 9.5 38H19V19H9.5A9.5 9.5 0 0 0 0 28.5Z" fill="#A259FF"/>
+                </svg>
+            </div>
+
+            <button id="tool-move" onclick="setActiveTool('move')" class="w-8 h-8 rounded-md bg-figma-blue text-white flex items-center justify-center transition-colors" title="Move / Inspect (V)">
+                <i class="fa-solid fa-arrow-pointer text-xs"></i>
+            </button>
+            <button id="tool-hand" onclick="setActiveTool('hand')" class="w-8 h-8 rounded-md hover:bg-figma-hover text-figma-text flex items-center justify-center transition-colors" title="Hand Tool / Pan (H hoặc giữ Space)">
+                <i class="fa-regular fa-hand text-xs"></i>
+            </button>
+            <button onclick="focusPage(currentPageIndex)" class="w-8 h-8 rounded-md hover:bg-figma-hover text-figma-text flex items-center justify-center transition-colors" title="Căn giữa trang hiện tại">
+                <i class="fa-solid fa-crosshairs text-xs"></i>
+            </button>
+            <button onclick="fitAllArtboards()" class="px-2.5 h-8 rounded-md hover:bg-figma-hover text-figma-muted hover:text-white flex items-center gap-1.5 transition-colors" title="Xem toàn cảnh 5 trang">
+                <i class="fa-solid fa-border-all text-xs"></i>
+                <span class="hidden sm:inline font-medium">Toàn cảnh</span>
+            </button>
+        </div>
+
+        <!-- Center Document Title -->
+        <div class="flex items-center gap-2 min-w-0">
+            <span class="text-figma-muted hidden md:inline">Design System /</span>
+            <span class="font-semibold text-white truncate text-xs sm:text-sm">KeepFlow AI — UI/UX Showcase</span>
+            <span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400 text-[10px] font-semibold hidden sm:inline">v2.4 Published</span>
+        </div>
+
+        <!-- Right Controls: Collaborators, Present Button, Zoom -->
+        <div class="flex items-center gap-2.5">
+            <!-- Active Designer Avatars -->
+            <div class="hidden md:flex items-center -space-x-1.5 mr-1">
+                <div class="w-6 h-6 rounded-full bg-amber-500 text-slate-950 font-bold text-[10px] flex items-center justify-center ring-2 ring-figma-panel" title="Lead UI/UX Designer (Bạn)">UX</div>
+                <div class="w-6 h-6 rounded-full bg-violet-500 text-white font-bold text-[10px] flex items-center justify-center ring-2 ring-figma-panel" title="AI Product Architect">AI</div>
+            </div>
+
+            <!-- Present Mode Button -->
+            <button onclick="openPresentationMode()" class="px-3 h-8 rounded-md bg-figma-blue hover:bg-sky-500 text-white font-semibold flex items-center gap-1.5 shadow-sm transition-all active:scale-95" title="Chế độ trình chiếu toàn màn hình">
+                <i class="fa-solid fa-play text-[10px]"></i>
+                <span>Present</span>
+            </button>
+
+            <!-- Zoom Controls -->
+            <div class="flex items-center bg-figma-bg border border-figma-border rounded-md h-8 px-1">
+                <button onclick="adjustZoom(-0.1)" class="w-6 h-6 hover:bg-figma-hover rounded text-figma-muted hover:text-white flex items-center justify-center" title="Thu nhỏ">
+                    <i class="fa-solid fa-minus text-[10px]"></i>
+                </button>
+                <span id="zoom-level-text" class="px-2 font-mono text-[11px] text-figma-text min-w-[46px] text-center">62%</span>
+                <button onclick="adjustZoom(0.1)" class="w-6 h-6 hover:bg-figma-hover rounded text-figma-muted hover:text-white flex items-center justify-center" title="Phóng to">
+                    <i class="fa-solid fa-plus text-[10px]"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== MAIN WORKSPACE (LEFT PANEL + CANVAS + RIGHT INSPECTOR) ==================== -->
+    <div class="flex-1 flex min-h-0 relative">
+
+        <!-- LEFT SIDEBAR: PAGES & LAYERS -->
+        <aside id="left-sidebar" class="w-64 bg-figma-panel border-r border-figma-border flex flex-col shrink-0 z-30">
+            <!-- Pages Section -->
+            <div class="p-3 border-b border-figma-border">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="font-bold text-[11px] uppercase tracking-wider text-figma-muted">Pages (5 Artboards)</span>
+                    <span class="text-[10px] text-figma-muted">Click để bay tới</span>
+                </div>
+                <div id="pages-list" class="space-y-1">
+                    <button onclick="focusPage(0)" data-page-btn="0" class="page-nav-btn w-full text-left px-2.5 py-2 rounded-md bg-figma-blue/20 text-white font-medium flex items-center gap-2 transition-colors">
+                        <i class="fa-solid fa-check text-[10px] text-figma-blue"></i>
+                        <span class="truncate">01. Cover & Brand Identity</span>
+                    </button>
+                    <button onclick="focusPage(1)" data-page-btn="1" class="page-nav-btn w-full text-left px-2.5 py-2 rounded-md hover:bg-figma-hover text-figma-muted hover:text-white flex items-center gap-2 transition-colors">
+                        <span class="w-2.5"></span>
+                        <span class="truncate">02. User Flow & Auth UI</span>
+                    </button>
+                    <button onclick="focusPage(2)" data-page-btn="2" class="page-nav-btn w-full text-left px-2.5 py-2 rounded-md hover:bg-figma-hover text-figma-muted hover:text-white flex items-center gap-2 transition-colors">
+                        <span class="w-2.5"></span>
+                        <span class="truncate">03. Core Workspace & Cards</span>
+                    </button>
+                    <button onclick="focusPage(3)" data-page-btn="3" class="page-nav-btn w-full text-left px-2.5 py-2 rounded-md hover:bg-figma-hover text-figma-muted hover:text-white flex items-center gap-2 transition-colors">
+                        <span class="w-2.5"></span>
+                        <span class="truncate">04. AI Assistant Features</span>
+                    </button>
+                    <button onclick="focusPage(4)" data-page-btn="4" class="page-nav-btn w-full text-left px-2.5 py-2 rounded-md hover:bg-figma-hover text-figma-muted hover:text-white flex items-center gap-2 transition-colors">
+                        <span class="w-2.5"></span>
+                        <span class="truncate">05. Responsive & UI Kit</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Layers Tree Section -->
+            <div class="flex-1 overflow-y-auto p-3">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="font-bold text-[11px] uppercase tracking-wider text-figma-muted">Layers</span>
+                    <i class="fa-solid fa-layer-group text-figma-muted text-[11px]"></i>
+                </div>
+                <div id="layers-tree" class="space-y-1 text-[11px]">
+                    <!-- Dynamically populated based on active page -->
+                </div>
+            </div>
+
+            <!-- Shortcut Hint Footer -->
+            <div class="p-2.5 border-t border-figma-border bg-figma-bg/50 text-[10px] text-figma-muted space-y-1">
+                <div class="flex justify-between"><span>Kéo thả Canvas:</span><kbd class="px-1.5 bg-figma-panel rounded">Chuột trái / Giữa</kbd></div>
+                <div class="flex justify-between"><span>Thu phóng (Zoom):</span><kbd class="px-1.5 bg-figma-panel rounded">Ctrl + Cuộn chuột</kbd></div>
+            </div>
+        </aside>
+
+        <!-- CENTER: INFINITE INTERACTIVE CANVAS -->
+        <main id="figma-viewport" class="flex-1 relative overflow-hidden">
+            <!-- Floating Quick Page Bar on Canvas Bottom -->
+            <div class="absolute bottom-4 left-1/2 -translate-x-1/2 z-30 bg-figma-panel/95 backdrop-blur-md border border-figma-border rounded-full px-2 py-1.5 shadow-xl flex items-center gap-1">
+                <button onclick="prevPage()" class="w-7 h-7 rounded-full hover:bg-figma-hover text-figma-text flex items-center justify-center" title="Trang trước">
+                    <i class="fa-solid fa-chevron-left text-[10px]"></i>
+                </button>
+                <span id="floating-page-indicator" class="px-3 text-[11px] font-semibold text-white whitespace-nowrap">
+                    Page 01 / 05 — Cover & Brand Identity
+                </span>
+                <button onclick="nextPage()" class="w-7 h-7 rounded-full hover:bg-figma-hover text-figma-text flex items-center justify-center" title="Trang tiếp theo">
+                    <i class="fa-solid fa-chevron-right text-[10px]"></i>
+                </button>
+            </div>
+
+            <!-- Infinite World Container -->
+            <div id="figma-world" class="absolute top-0 left-0">
+
+                <!-- ========================================================================= -->
+                <!-- PAGE 01: COVER & BRAND IDENTITY (X: 0, Y: 0)                              -->
+                <!-- ========================================================================= -->
+                <div id="artboard-0" data-page-index="0" style="left: 0px; top: 0px;" class="absolute">
+                    <div class="flex items-center justify-between mb-2.5 px-1">
+                        <span class="text-figma-blue font-semibold text-xs flex items-center gap-1.5">
+                            <i class="fa-solid fa-hashtag text-[10px]"></i> 01 — Cover & Brand Identity
+                        </span>
+                        <span class="text-figma-muted font-mono text-[11px]">1120 × 720</span>
+                    </div>
+
+                    <div class="figma-artboard selected-artboard p-10 bg-gradient-to-br from-amber-50/70 via-white to-orange-50/60 flex flex-col justify-between">
+                        <!-- Top Hero Section -->
+                        <div class="grid grid-cols-12 gap-8 items-center">
+                            <div class="col-span-7 space-y-5 inspect-node rounded-2xl p-3" data-component="BrandHeroHeader" data-tokens='{"font-family":"Plus Jakarta Sans","font-weight":"800","font-size":"44px","line-height":"1.15","primary-gradient":"linear-gradient(135deg, #FACC15, #F97316)"}'>
+                                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 text-amber-700 font-semibold text-xs">
+                                    <i class="fa-solid fa-sparkles"></i> UI/UX Case Study & Design System
+                                </div>
+                                <div class="flex items-center gap-4">
+                                    <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-amber-400 to-orange-500 flex items-center justify-center text-white text-3xl shadow-lg shadow-amber-500/30">
+                                        <i class="fa-solid fa-lightbulb"></i>
+                                    </div>
+                                    <div>
+                                        <h1 class="font-display text-4xl font-extrabold tracking-tight text-slate-900">
+                                            KeepFlow <span class="text-amber-500">AI</span>
+                                        </h1>
+                                        <p class="text-slate-500 text-sm font-medium mt-0.5">Ứng dụng Quản lý Ghi chú Cá nhân Thông minh</p>
+                                    </div>
+                                </div>
+                                <p class="text-slate-600 text-sm leading-relaxed">
+                                    Lấy cảm hứng từ sự tối giản của <strong>Google Keep</strong>, kết hợp bảng màu Pastel & Gradient trẻ trung, kéo thả sắp xếp linh hoạt, lưu trữ 100% bảo mật trên <strong>LocalStorage</strong> và Trợ lý <strong>AI</strong> tự động hóa công việc.
+                                </p>
+                                <div class="flex flex-wrap gap-2 pt-1">
+                                    <span class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 shadow-xs">🎨 12 Màu nền & Gradient</span>
+                                    <span class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 shadow-xs">🤖 Gợi ý AI thông minh</span>
+                                    <span class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 shadow-xs">🔐 Google Auth & LocalStorage</span>
+                                </div>
+                            </div>
+
+                            <!-- Typography & Priority System Card -->
+                            <div class="col-span-5 space-y-4">
+                                <!-- Typography Token Box -->
+                                <div class="inspect-node bg-white rounded-2xl p-5 border border-slate-200/90 shadow-sm" data-component="TypographySystem" data-tokens='{"heading-font":"Plus Jakarta Sans (700/800)","body-font":"Inter (400/500/600)","base-size":"14px","border-radius":"16px"}'>
+                                    <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-3">Typography System</p>
+                                    <div class="space-y-3">
+                                        <div class="flex items-baseline justify-between border-b border-slate-100 pb-2">
+                                            <div>
+                                                <p class="font-display font-extrabold text-xl text-slate-900">Plus Jakarta Sans</p>
+                                                <p class="text-xs text-slate-400">Display & Note Titles — Bold / ExtraBold</p>
+                                            </div>
+                                            <span class="font-mono text-xs bg-slate-100 px-2 py-0.5 rounded text-slate-600">Aa Bb</span>
+                                        </div>
+                                        <div class="flex items-baseline justify-between">
+                                            <div>
+                                                <p class="font-sans font-medium text-base text-slate-800">Inter UI Regular & Medium</p>
+                                                <p class="text-xs text-slate-400">Body text, Checklist, Metadata & Controls</p>
+                                            </div>
+                                            <span class="font-mono text-xs bg-slate-100 px-2 py-0.5 rounded text-slate-600">14px</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Priority Badge Tokens -->
+                                <div class="inspect-node bg-white rounded-2xl p-5 border border-slate-200/90 shadow-sm" data-component="PriorityBadgeGroup" data-tokens='{"high":"#EF4444 (Rose-500)","medium":"#F59E0B (Amber-500)","low":"#10B981 (Emerald-500)","padding":"4px 10px","border-radius":"9999px"}'>
+                                    <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-3">Hệ thống Mức độ Ưu tiên</p>
+                                    <div class="flex flex-wrap gap-2.5">
+                                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-500/15 text-rose-700 border border-rose-500/30">
+                                            <span class="w-2 h-2 rounded-full bg-rose-500"></span> Ưu tiên Cao
+                                        </span>
+                                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-800 border border-amber-500/30">
+                                            <span class="w-2 h-2 rounded-full bg-amber-500"></span> Trung bình
+                                        </span>
+                                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-700 border border-emerald-500/30">
+                                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Ưu tiên Thấp
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Bottom 12 Color & Gradient Palette Showcase -->
+                        <div class="inspect-node bg-white rounded-2xl p-5 border border-slate-200/90 shadow-sm mt-6" data-component="NoteBackgroundPalette" data-tokens='{"swatches":"12 presets (9 Pastel + 3 Gradient)","card-radius":"16px","dark-mode-adaptive":"true"}'>
+                            <div class="flex items-center justify-between mb-3">
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Bảng màu Nền Ghi chú (9 Pastel + 3 Gradient Nghệ thuật)</p>
+                                <span class="text-xs text-slate-500 font-medium">Tự động thích ứng Light / Dark Mode</span>
+                            </div>
+                            <div class="grid grid-cols-6 sm:grid-cols-12 gap-2.5">
+                                <div class="text-center"><div class="h-11 rounded-xl bg-white border border-slate-300 shadow-2xs mb-1"></div><span class="text-[10px] font-mono text-slate-500">#FFFFFF</span></div>
+                                <div class="text-center"><div class="h-11 rounded-xl bg-red-200 border border-red-300 mb-1"></div><span class="text-[10px] font-mono text-slate-500">#FEE2E2</span></div>
+                                <div class="text-center"><div class="h-11 rounded-xl bg-orange-200 border border-orange-300 mb-1"></div><span class="text-[10px] font-mono text-slate-500">#FFEDD5</span></div>
+                                <div class="text-center"><div class="h-11 rounded-xl bg-amber-200 border border-amber-300 mb-1"></div><span class="text-[10px] font-mono text-slate-500">#FEF3C7</span></div>
+                                <div class="text-center"><div class="h-11 rounded-xl bg-emerald-200 border border-emerald-300 mb-1"></div><span class="text-[10px] font-mono text-slate-500">#DCFCE7</span></div>
+                                <div class="text-center"><div class="h-11 rounded-xl bg-teal-200 border border-teal-300 mb-1"></div><span class="text-[10px] font-mono text-slate-500">#CCFBF1</span></div>
+                                <div class="text-center"><div class="h-11 rounded-xl bg-sky-200 border border-sky-300 mb-1"></div><span class="text-[10px] font-mono text-slate-500">#E0F2FE</span></div>
+                                <div class="text-center"><div class="h-11 rounded-xl bg-purple-200 border border-purple-300 mb-1"></div><span class="text-[10px] font-mono text-slate-500">#F3E8FF</span></div>
+                                <div class="text-center"><div class="h-11 rounded-xl bg-pink-200 border border-pink-300 mb-1"></div><span class="text-[10px] font-mono text-slate-500">#FCE7F3</span></div>
+                                <div class="text-center"><div class="h-11 rounded-xl bg-gradient-to-tr from-rose-200 to-amber-200 border border-amber-300 mb-1"></div><span class="text-[10px] font-mono text-slate-500">Sunset</span></div>
+                                <div class="text-center"><div class="h-11 rounded-xl bg-gradient-to-tr from-sky-200 to-teal-200 border border-teal-300 mb-1"></div><span class="text-[10px] font-mono text-slate-500">Ocean</span></div>
+                                <div class="text-center"><div class="h-11 rounded-xl bg-gradient-to-tr from-purple-200 to-indigo-200 border border-indigo-300 mb-1"></div><span class="text-[10px] font-mono text-slate-500">Aurora</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ========================================================================= -->
+                <!-- PAGE 02: USER FLOW & AUTHENTICATION SCREENS (X: 1240, Y: 0)               -->
+                <!-- ========================================================================= -->
+                <div id="artboard-1" data-page-index="1" style="left: 1240px; top: 0px;" class="absolute">
+                    <div class="flex items-center justify-between mb-2.5 px-1">
+                        <span class="text-figma-muted font-semibold text-xs flex items-center gap-1.5">
+                            <i class="fa-solid fa-hashtag text-[10px]"></i> 02 — User Flow & Authentication Screens
+                        </span>
+                        <span class="text-figma-muted font-mono text-[11px]">1120 × 720</span>
+                    </div>
+
+                    <div class="figma-artboard p-9 bg-slate-50 flex flex-col justify-between">
+                        <!-- Header -->
+                        <div class="flex items-center justify-between border-b border-slate-200 pb-4">
+                            <div>
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-amber-600">Kiến trúc Xác thực & Dữ liệu</span>
+                                <h2 class="font-display text-2xl font-extrabold text-slate-900">User Flow & Màn hình Đăng nhập / Đăng ký</h2>
+                            </div>
+                            <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-semibold">
+                                <i class="fa-solid fa-database mr-1"></i> 100% Client-side LocalStorage
+                            </span>
+                        </div>
+
+                        <!-- Interactive User Flow Diagram -->
+                        <div class="inspect-node bg-white rounded-2xl p-5 border border-slate-200 shadow-xs my-4" data-component="AuthUserFlowDiagram" data-tokens='{"storage-keys":"kf_users, kf_session, kf_remember, kf_notes_{userId}","oauth-provider":"Google OAuth Simulation"}'>
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-3">Luồng trải nghiệm người dùng (Authentication & Persistence Flow)</p>
+                            <div class="grid grid-cols-4 gap-3 items-center">
+                                <!-- Step 1 -->
+                                <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 relative">
+                                    <span class="w-6 h-6 rounded-full bg-amber-500 text-white font-bold text-xs flex items-center justify-center mb-2">1</span>
+                                    <h4 class="font-bold text-slate-900 text-xs">Khởi động & Kiểm tra</h4>
+                                    <p class="text-[11px] text-slate-600 mt-1">Đọc <code class="bg-white px-1 rounded">kf_session</code> và tự điền <code class="bg-white px-1 rounded">kf_remember</code>.</p>
+                                    <i class="fa-solid fa-arrow-right text-amber-400 absolute -right-2.5 top-1/2 -translate-y-1/2 z-10 bg-white rounded-full p-0.5"></i>
+                                </div>
+                                <!-- Step 2 -->
+                                <div class="p-3.5 rounded-xl bg-blue-50 border border-blue-200 relative">
+                                    <span class="w-6 h-6 rounded-full bg-blue-500 text-white font-bold text-xs flex items-center justify-center mb-2">2</span>
+                                    <h4 class="font-bold text-slate-900 text-xs">Đăng nhập / Google</h4>
+                                    <p class="text-[11px] text-slate-600 mt-1">Xác thực Email/Mật khẩu hoặc 1-Click Google Account.</p>
+                                    <i class="fa-solid fa-arrow-right text-blue-400 absolute -right-2.5 top-1/2 -translate-y-1/2 z-10 bg-white rounded-full p-0.5"></i>
+                                </div>
+                                <!-- Step 3 -->
+                                <div class="p-3.5 rounded-xl bg-purple-50 border border-purple-200 relative">
+                                    <span class="w-6 h-6 rounded-full bg-purple-500 text-white font-bold text-xs flex items-center justify-center mb-2">3</span>
+                                    <h4 class="font-bold text-slate-900 text-xs">Ghi nhớ Mật khẩu</h4>
+                                    <p class="text-[11px] text-slate-600 mt-1">Lưu thông tin đăng nhập an toàn vào LocalStorage khi được chọn.</p>
+                                    <i class="fa-solid fa-arrow-right text-purple-400 absolute -right-2.5 top-1/2 -translate-y-1/2 z-10 bg-white rounded-full p-0.5"></i>
+                                </div>
+                                <!-- Step 4 -->
+                                <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
+                                    <span class="w-6 h-6 rounded-full bg-emerald-500 text-white font-bold text-xs flex items-center justify-center mb-2">4</span>
+                                    <h4 class="font-bold text-slate-900 text-xs">Không gian Cá nhân</h4>
+                                    <p class="text-[11px] text-slate-600 mt-1">Tải dữ liệu ghi chú riêng theo từng <code class="bg-white px-1 rounded">userId</code>.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Side-by-side UI Mockups: Login Screen & Register Screen -->
+                        <div class="grid grid-cols-2 gap-6">
+                            <!-- Login Screen Mockup -->
+                            <div class="inspect-node bg-white rounded-2xl p-6 border border-slate-200 shadow-md" data-component="LoginScreenFrame" data-tokens='{"width":"420px","border-radius":"24px","button-gradient":"linear-gradient(90deg, #F59E0B, #F97316)"}'>
+                                <div class="flex items-center justify-between mb-4">
+                                    <span class="text-xs font-bold text-slate-400 uppercase">Screen A — Đăng nhập</span>
+                                    <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-semibold">Remember Password</span>
+                                </div>
+                                <div class="space-y-3">
+                                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-2.5 text-slate-600">
+                                        <i class="fa-regular fa-envelope text-slate-400"></i>
+                                        <span>minhkhoi.dev@gmail.com</span>
+                                    </div>
+                                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-slate-600">
+                                        <span class="flex items-center gap-2.5"><i class="fa-solid fa-lock text-slate-400"></i> ••••••••</span>
+                                        <i class="fa-regular fa-eye text-slate-400"></i>
+                                    </div>
+                                    <div class="flex items-center justify-between text-xs py-1">
+                                        <label class="flex items-center gap-2 font-medium text-slate-700">
+                                            <span class="w-4 h-4 rounded bg-amber-500 text-white flex items-center justify-center text-[10px]"><i class="fa-solid fa-check"></i></span>
+                                            Ghi nhớ mật khẩu
+                                        </label>
+                                        <span class="text-amber-600 font-semibold">Điền tài khoản mẫu</span>
+                                    </div>
+                                    <div class="py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white text-center font-semibold shadow-sm">
+                                        Đăng nhập vào KeepFlow
+                                    </div>
+                                    <div class="py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold flex items-center justify-center gap-2">
+                                        <i class="fa-brands fa-google text-blue-500"></i> Đăng nhập nhanh với Google
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Register & LocalStorage Schema Mockup -->
+                            <div class="inspect-node bg-slate-900 text-slate-100 rounded-2xl p-6 border border-slate-800 shadow-md flex flex-col justify-between" data-component="LocalStorageSchemaCard" data-tokens='{"font-family":"JetBrains Mono","background":"#0F172A","accent":"#38BDF8"}'>
+                                <div>
+                                    <div class="flex items-center justify-between mb-3">
+                                        <span class="text-xs font-bold text-sky-400 uppercase">LocalStorage Data Schema</span>
+                                        <span class="text-[10px] font-mono text-slate-400">JSON Persistence</span>
+                                    </div>
+                                    <pre class="font-mono text-[11px] leading-relaxed text-slate-300 bg-slate-950/80 p-3.5 rounded-xl border border-slate-800 overflow-x-auto">{
+  "kf_session": {
+    "id": "google_demo_user",
+    "name": "Minh Khôi (Google)",
+    "provider": "google"
+  },
+  "kf_remember": {
+    "email": "demo@keepflow.vn",
+    "password": "••••••"
+  },
+  "kf_notes_google_demo_user": [
+    { "id": "note_1733", "pinned": true, ... }
+  ]
+}</pre>
+                                </div>
+                                <p class="text-[11px] text-slate-400 mt-3">
+                                    <i class="fa-solid fa-shield-halved text-emerald-400 mr-1"></i> Dữ liệu của mỗi tài khoản được tách biệt hoàn toàn bằng khóa định danh <code class="text-amber-300">kf_notes_{userId}</code>.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ========================================================================= -->
+                <!-- PAGE 03: CORE WORKSPACE & NOTE CARDS UI (X: 2480, Y: 0)                   -->
+                <!-- ========================================================================= -->
+                <div id="artboard-2" data-page-index="2" style="left: 2480px; top: 0px;" class="absolute">
+                    <div class="flex items-center justify-between mb-2.5 px-1">
+                        <span class="text-figma-muted font-semibold text-xs flex items-center gap-1.5">
+                            <i class="fa-solid fa-hashtag text-[10px]"></i> 03 — Core Workspace & Note Cards UI
+                        </span>
+                        <span class="text-figma-muted font-mono text-[11px]">1120 × 720</span>
+                    </div>
+
+                    <div class="figma-artboard p-9 bg-slate-50 flex flex-col justify-between">
+                        <!-- Header -->
+                        <div class="flex items-center justify-between border-b border-slate-200 pb-4">
+                            <div>
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-amber-600">Giải phẫu Thẻ Ghi chú (Note Card Anatomy)</span>
+                                <h2 class="font-display text-2xl font-extrabold text-slate-900">Không gian Làm việc & Tính năng Đa phương tiện</h2>
+                            </div>
+                            <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-semibold">
+                                <i class="fa-solid fa-grip-vertical mr-1"></i> SortableJS Drag & Drop
+                            </span>
+                        </div>
+
+                        <!-- Main Anatomy Grid -->
+                        <div class="grid grid-cols-12 gap-7 items-center my-auto py-4">
+                            <!-- Left Callouts -->
+                            <div class="col-span-4 space-y-3">
+                                <div class="p-3.5 rounded-xl bg-white border border-slate-200 shadow-2xs">
+                                    <div class="flex items-center gap-2 font-bold text-slate-900 text-xs mb-1">
+                                        <span class="w-5 h-5 rounded-full bg-rose-500 text-white text-[10px] flex items-center justify-center">1</span>
+                                        Hình ảnh & Nền Gradient
+                                    </div>
+                                    <p class="text-[11px] text-slate-500">Hỗ trợ tải ảnh trực tiếp (tự nén Base64) hoặc dán URL, kết hợp 12 màu nền tùy biến.</p>
+                                </div>
+
+                                <div class="p-3.5 rounded-xl bg-white border border-slate-200 shadow-2xs">
+                                    <div class="flex items-center gap-2 font-bold text-slate-900 text-xs mb-1">
+                                        <span class="w-5 h-5 rounded-full bg-amber-500 text-white text-[10px] flex items-center justify-center">2</span>
+                                        Mức độ Ưu tiên & Ghim đầu
+                                    </div>
+                                    <p class="text-[11px] text-slate-500">Gắn nhãn Cao / Trung bình / Thấp và ghim những ghi chú quan trọng lên khu vực "Được ghim".</p>
+                                </div>
+
+                                <div class="p-3.5 rounded-xl bg-white border border-slate-200 shadow-2xs">
+                                    <div class="flex items-center gap-2 font-bold text-slate-900 text-xs mb-1">
+                                        <span class="w-5 h-5 rounded-full bg-indigo-500 text-white text-[10px] flex items-center justify-center">3</span>
+                                        Task List Tương tác Trực tiếp
+                                    </div>
+                                    <p class="text-[11px] text-slate-500">Tích chọn hoàn thành công việc ngay trên thẻ ngoài màn hình chính mà không cần mở modal.</p>
+                                </div>
+                            </div>
+
+                            <!-- Center Master Note Card Component -->
+                            <div class="col-span-4">
+                                <div class="inspect-node rounded-2xl bg-gradient-to-br from-rose-100 via-amber-50 to-amber-100 border-2 border-amber-300/80 shadow-xl overflow-hidden" data-component="SmartNoteCard_Master" data-tokens='{"border-radius":"16px","box-shadow":"0 10px 25px -5px rgba(0,0,0,0.1)","background":"linear-gradient(135deg, #FFF1F2, #FEF3C7)","drag-handle":"SortableJS"}'>
+                                    <!-- Simulated Cover Graphic -->
+                                    <div class="h-28 bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400 p-4 flex items-end justify-between text-white relative">
+                                        <span class="px-2 py-0.5 rounded bg-black/30 backdrop-blur-xs text-[10px] font-medium">
+                                            <i class="fa-regular fa-image mr-1"></i> Cover Attachment
+                                        </span>
+                                        <div class="flex items-center gap-1">
+                                            <span class="w-6 h-6 rounded-full bg-white/90 text-slate-700 flex items-center justify-center text-[10px]"><i class="fa-solid fa-grip-vertical"></i></span>
+                                            <span class="w-6 h-6 rounded-full bg-white/90 text-amber-500 flex items-center justify-center text-[10px]"><i class="fa-solid fa-thumbtack"></i></span>
+                                        </div>
+                                    </div>
+
+                                    <div class="p-4 space-y-2.5">
+                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-700 border border-rose-500/30">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Ưu tiên Cao
+                                        </span>
+
+                                        <h3 class="font-display font-bold text-base text-slate-900">🚀 Ra mắt KeepFlow AI v2.4</h3>
+                                        <p class="text-xs text-slate-700 leading-relaxed">Hoàn thiện giao diện Figma Showcase và kiểm thử tính năng nhắc nhở thời gian thực.</p>
+
+                                        <!-- Interactive Checklist -->
+                                        <div class="space-y-1.5 pt-1">
+                                            <div class="flex items-center gap-2 text-xs">
+                                                <span class="w-3.5 h-3.5 rounded bg-amber-500 text-white flex items-center justify-center text-[9px]"><i class="fa-solid fa-check"></i></span>
+                                                <span class="line-through text-slate-400">Thiết kế bảng màu Pastel</span>
+                                            </div>
+                                            <div class="flex items-center gap-2 text-xs">
+                                                <span class="w-3.5 h-3.5 rounded border border-slate-400 bg-white"></span>
+                                                <span class="text-slate-800 font-medium">Review luồng AI Assistant</span>
+                                            </div>
+                                        </div>
+
+                                        <!-- Reminder + Collaborators -->
+                                        <div class="flex items-center justify-between pt-2 border-t border-black/5">
+                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-semibold">
+                                                <i class="fa-regular fa-clock"></i> 14:30 Hôm nay
+                                            </span>
+                                            <div class="flex items-center -space-x-1.5">
+                                                <span class="w-6 h-6 rounded-full bg-indigo-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white">L</span>
+                                                <span class="w-6 h-6 rounded-full bg-emerald-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white">H</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Right Callouts -->
+                            <div class="col-span-4 space-y-3">
+                                <div class="p-3.5 rounded-xl bg-white border border-slate-200 shadow-2xs">
+                                    <div class="flex items-center gap-2 font-bold text-slate-900 text-xs mb-1">
+                                        <span class="w-5 h-5 rounded-full bg-pink-500 text-white text-[10px] flex items-center justify-center">4</span>
+                                        Remind Me (Nhắc nhở Thời gian thực)
+                                    </div>
+                                    <p class="text-[11px] text-slate-500">Bộ đếm kiểm tra mỗi 15 giây; khi đến hạn thẻ tự động nhấp nháy cảnh báo và bật thông báo Toast.</p>
+                                </div>
+
+                                <div class="p-3.5 rounded-xl bg-white border border-slate-200 shadow-2xs">
+                                    <div class="flex items-center gap-2 font-bold text-slate-900 text-xs mb-1">
+                                        <span class="w-5 h-5 rounded-full bg-emerald-500 text-white text-[10px] flex items-center justify-center">5</span>
+                                        Collaborators (Người cộng tác)
+                                    </div>
+                                    <p class="text-[11px] text-slate-500">Gắn thẻ thành viên nhóm bằng tên hoặc email với Avatar chữ cái đầu nhiều màu sắc.</p>
+                                </div>
+
+                                <div class="p-3.5 rounded-xl bg-white border border-slate-200 shadow-2xs">
+                                    <div class="flex items-center gap-2 font-bold text-slate-900 text-xs mb-1">
+                                        <span class="w-5 h-5 rounded-full bg-sky-500 text-white text-[10px] flex items-center justify-center">6</span>
+                                        Kéo thả Đổi vị trí (Drag & Drop)
+                                    </div>
+                                    <p class="text-[11px] text-slate-500">Kéo thả tự do giữa các thẻ ghi chú trên cả Desktop lẫn màn hình cảm ứng Mobile.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Bottom Quick Toolbar Bar -->
+                        <div class="inspect-node bg-white rounded-xl px-5 py-3 border border-slate-200 flex items-center justify-between" data-component="CardHoverToolbar" data-tokens='{"height":"40px","icon-size":"14px","transition":"opacity 150ms ease"}'>
+                            <span class="text-xs font-semibold text-slate-700">Thanh công cụ thao tác nhanh khi di chuột (Hover Quick Actions):</span>
+                            <div class="flex items-center gap-4 text-slate-600 text-xs">
+                                <span class="flex items-center gap-1.5"><i class="fa-solid fa-palette text-amber-500"></i> Đổi màu nhanh</span>
+                                <span class="flex items-center gap-1.5"><i class="fa-regular fa-copy text-blue-500"></i> Nhân bản ghi chú</span>
+                                <span class="flex items-center gap-1.5"><i class="fa-solid fa-box-archive text-purple-500"></i> Lưu trữ</span>
+                                <span class="flex items-center gap-1.5"><i class="fa-regular fa-trash-can text-rose-500"></i> Xóa</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ========================================================================= -->
+                <!-- PAGE 04: AI ASSISTANT & SMART FEATURES (X: 3720, Y: 0)                    -->
+                <!-- ========================================================================= -->
+                <div id="artboard-3" data-page-index="3" style="left: 3720px; top: 0px;" class="absolute">
+                    <div class="flex items-center justify-between mb-2.5 px-1">
+                        <span class="text-figma-muted font-semibold text-xs flex items-center gap-1.5">
+                            <i class="fa-solid fa-hashtag text-[10px]"></i> 04 — AI Assistant & Smart Features
+                        </span>
+                        <span class="text-figma-muted font-mono text-[11px]">1120 × 720</span>
+                    </div>
+
+                    <div class="figma-artboard p-9 bg-gradient-to-br from-violet-50/70 via-white to-fuchsia-50/70 flex flex-col justify-between">
+                        <!-- Header -->
+                        <div class="flex items-center justify-between border-b border-violet-200/70 pb-4">
+                            <div>
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-violet-600">Trí tuệ Nhân tạo Tích hợp</span>
+                                <h2 class="font-display text-2xl font-extrabold text-slate-900">Trợ lý AI KeepFlow — Tự động hóa Ghi chú</h2>
+                            </div>
+                            <span class="px-3 py-1 rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white text-xs font-semibold shadow-sm">
+                                <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> 4 Tác vụ AI Thông minh
+                            </span>
+                        </div>
+
+                        <!-- 4 AI Feature Cards (Before -> After) -->
+                        <div class="grid grid-cols-2 gap-5 my-4">
+                            <!-- AI Feature 1: Extract Tasks -->
+                            <div class="inspect-node bg-white rounded-2xl p-5 border border-violet-200/80 shadow-xs space-y-2.5" data-component="AI_ExtractTasks_Card" data-tokens='{"accent":"#8B5CF6 (Violet-500)","action":"extract_tasks"}'>
+                                <div class="flex items-center justify-between">
+                                    <span class="font-bold text-sm text-violet-700 flex items-center gap-2">
+                                        <i class="fa-solid fa-list-check"></i> 1. Tách văn bản thành Task list
+                                    </span>
+                                    <span class="text-[10px] font-mono bg-violet-100 text-violet-700 px-2 py-0.5 rounded">NLP Parser</span>
+                                </div>
+                                <div class="grid grid-cols-2 gap-2.5 text-[11px]">
+                                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                                        <p class="font-bold text-slate-400 uppercase text-[9px] mb-1">Trước (Văn bản thô)</p>
+                                        <p class="text-slate-600">"Họp team thiết kế, chốt màu sắc, gửi file cho dev."</p>
+                                    </div>
+                                    <div class="p-2.5 rounded-xl bg-violet-50/70 border border-violet-200">
+                                        <p class="font-bold text-violet-600 uppercase text-[9px] mb-1">Sau (Checklist tự động)</p>
+                                        <p class="text-slate-800">☑ Họp team thiết kế<br>☐ Chốt màu sắc<br>☐ Gửi file cho dev</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- AI Feature 2: Summarize -->
+                            <div class="inspect-node bg-white rounded-2xl p-5 border border-fuchsia-200/80 shadow-xs space-y-2.5" data-component="AI_Summarize_Card" data-tokens='{"accent":"#D946EF (Fuchsia-500)","action":"summarize"}'>
+                                <div class="flex items-center justify-between">
+                                    <span class="font-bold text-sm text-fuchsia-700 flex items-center gap-2">
+                                        <i class="fa-solid fa-compress"></i> 2. Tóm tắt nội dung dài
+                                    </span>
+                                    <span class="text-[10px] font-mono bg-fuchsia-100 text-fuchsia-700 px-2 py-0.5 rounded">Key Points</span>
+                                </div>
+                                <div class="grid grid-cols-2 gap-2.5 text-[11px]">
+                                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                                        <p class="font-bold text-slate-400 uppercase text-[9px] mb-1">Trước (Đoạn văn dài)</p>
+                                        <p class="text-slate-600">Biên bản cuộc họp 15 dòng thảo luận về ngân sách và nhân sự...</p>
+                                    </div>
+                                    <div class="p-2.5 rounded-xl bg-fuchsia-50/70 border border-fuchsia-200">
+                                        <p class="font-bold text-fuchsia-600 uppercase text-[9px] mb-1">Sau (Tóm tắt AI)</p>
+                                        <p class="text-slate-800">📌 Tóm tắt AI: Chốt ngân sách Q4 và bổ sung 2 nhân sự Frontend.</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- AI Feature 3: Expand Ideas -->
+                            <div class="inspect-node bg-white rounded-2xl p-5 border border-indigo-200/80 shadow-xs space-y-2.5" data-component="AI_ExpandIdea_Card" data-tokens='{"accent":"#6366F1 (Indigo-500)","action":"expand"}'>
+                                <div class="flex items-center justify-between">
+                                    <span class="font-bold text-sm text-indigo-700 flex items-center gap-2">
+                                        <i class="fa-solid fa-pen-nib"></i> 3. Mở rộng & Triển khai ý tưởng
+                                    </span>
+                                    <span class="text-[10px] font-mono bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded">Brainstorm</span>
+                                </div>
+                                <div class="grid grid-cols-2 gap-2.5 text-[11px]">
+                                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                                        <p class="font-bold text-slate-400 uppercase text-[9px] mb-1">Trước (Tiêu đề ngắn)</p>
+                                        <p class="text-slate-600">"Chiến dịch Marketing Tết 2026"</p>
+                                    </div>
+                                    <div class="p-2.5 rounded-xl bg-indigo-50/70 border border-indigo-200">
+                                        <p class="font-bold text-indigo-600 uppercase text-[9px] mb-1">Sau (Gợi ý cấu trúc)</p>
+                                        <p class="text-slate-800">✨ Mục tiêu cốt lõi, Hành động ưu tiên 30 phút & Lưu ý deadline.</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- AI Feature 4: Auto Priority -->
+                            <div class="inspect-node bg-white rounded-2xl p-5 border border-amber-200/80 shadow-xs space-y-2.5" data-component="AI_AutoPriority_Card" data-tokens='{"accent":"#F59E0B (Amber-500)","action":"auto_priority"}'>
+                                <div class="flex items-center justify-between">
+                                    <span class="font-bold text-sm text-amber-700 flex items-center gap-2">
+                                        <i class="fa-solid fa-gauge-high"></i> 4. Đề xuất mức độ ưu tiên
+                                    </span>
+                                    <span class="text-[10px] font-mono bg-amber-100 text-amber-800 px-2 py-0.5 rounded">Sentiment</span>
+                                </div>
+                                <div class="grid grid-cols-2 gap-2.5 text-[11px]">
+                                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                                        <p class="font-bold text-slate-400 uppercase text-[9px] mb-1">Phân tích từ khóa</p>
+                                        <p class="text-slate-600">"Nộp báo cáo gấp trước deadline 17h chiều nay"</p>
+                                    </div>
+                                    <div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200 flex flex-col justify-center">
+                                        <p class="font-bold text-rose-600 uppercase text-[9px] mb-1">Tự động gắn nhãn</p>
+                                        <span class="inline-flex items-center gap-1 font-bold text-rose-700">🔴 Ưu tiên Cao (High)</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- AI Toolbar Preview -->
+                        <div class="inspect-node bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white rounded-2xl p-4 flex items-center justify-between shadow-md" data-component="AI_ActionToolbar" data-tokens='{"gradient":"linear-gradient(90deg, #7C3AED, #C026D3)","border-radius":"16px"}'>
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center text-lg">
+                                    <i class="fa-solid fa-robot"></i>
+                                </div>
+                                <div>
+                                    <p class="font-bold text-sm">Trải nghiệm 1-Click AI ngay trong trình soạn thảo & cửa sổ chỉnh sửa</p>
+                                    <p class="text-xs text-violet-100">Phản hồi tức thì không cần cấu hình API Key phức tạp.</p>
+                                </div>
+                            </div>
+                            <span class="px-3 py-1.5 rounded-xl bg-white text-violet-700 font-bold text-xs">Zero-Latency UX</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ========================================================================= -->
+                <!-- PAGE 05: RESPONSIVE DESIGN & COMPONENT LIBRARY (X: 4960, Y: 0)            -->
+                <!-- ========================================================================= -->
+                <div id="artboard-4" data-page-index="4" style="left: 4960px; top: 0px;" class="absolute">
+                    <div class="flex items-center justify-between mb-2.5 px-1">
+                        <span class="text-figma-muted font-semibold text-xs flex items-center gap-1.5">
+                            <i class="fa-solid fa-hashtag text-[10px]"></i> 05 — Responsive Design & Component Library
+                        </span>
+                        <span class="text-figma-muted font-mono text-[11px]">1120 × 720</span>
+                    </div>
+
+                    <div class="figma-artboard p-9 bg-slate-50 flex flex-col justify-between">
+                        <!-- Header -->
+                        <div class="flex items-center justify-between border-b border-slate-200 pb-4">
+                            <div>
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-amber-600">Đa thiết bị & Hệ thống Component</span>
+                                <h2 class="font-display text-2xl font-extrabold text-slate-900">Responsive Breakpoints & UI Kit Library</h2>
+                            </div>
+                            <div class="flex items-center gap-2 text-xs font-mono text-slate-500">
+                                <span class="px-2 py-1 bg-white rounded border border-slate-200">Desktop ≥1024px</span>
+                                <span class="px-2 py-1 bg-white rounded border border-slate-200">Tablet 768px</span>
+                                <span class="px-2 py-1 bg-white rounded border border-slate-200">Mobile 375px</span>
+                            </div>
+                        </div>
+
+                        <!-- Multi-Device Mockups -->
+                        <div class="grid grid-cols-12 gap-6 items-end my-4">
+                            <!-- Desktop Frame -->
+                            <div class="col-span-8 inspect-node bg-slate-900 rounded-2xl p-3 shadow-lg border border-slate-700" data-component="Responsive_DesktopFrame" data-tokens='{"grid-columns":"4 cols (xl:grid-cols-4)","sidebar":"240px fixed"}'>
+                                <div class="flex items-center gap-1.5 mb-2 px-1">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                                    <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                                    <span class="text-[10px] text-slate-400 ml-2 font-mono">Desktop View (1440×900) — 4-Column Masonry Grid</span>
+                                </div>
+                                <div class="bg-slate-50 rounded-xl p-3 grid grid-cols-12 gap-2.5 h-52">
+                                    <div class="col-span-3 bg-white rounded-lg p-2 border border-slate-200 space-y-1.5">
+                                        <div class="h-5 rounded bg-amber-100 text-amber-800 text-[9px] font-bold flex items-center px-2">Tất cả ghi chú</div>
+                                        <div class="h-4 rounded bg-slate-100"></div>
+                                        <div class="h-4 rounded bg-slate-100"></div>
+                                        <div class="h-4 rounded bg-slate-100"></div>
+                                    </div>
+                                    <div class="col-span-9 space-y-2.5">
+                                        <div class="h-8 rounded-lg bg-white border border-slate-200 flex items-center px-3 text-[10px] text-slate-400">Tạo ghi chú mới...</div>
+                                        <div class="grid grid-cols-3 gap-2 h-36">
+                                            <div class="rounded-lg bg-amber-100 border border-amber-200 p-2"><div class="w-8 h-2 rounded bg-rose-400 mb-1.5"></div><div class="h-2 bg-slate-700/20 rounded w-3/4"></div></div>
+                                            <div class="rounded-lg bg-emerald-100 border border-emerald-200 p-2"><div class="w-8 h-2 rounded bg-amber-400 mb-1.5"></div><div class="h-2 bg-slate-700/20 rounded w-2/3"></div></div>
+                                            <div class="rounded-lg bg-sky-100 border border-sky-200 p-2"><div class="w-8 h-2 rounded bg-emerald-400 mb-1.5"></div><div class="h-2 bg-slate-700/20 rounded w-4/5"></div></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Mobile Frame -->
+                            <div class="col-span-4 inspect-node bg-slate-900 rounded-3xl p-3 shadow-lg border-2 border-slate-700 max-w-[240px] mx-auto w-full" data-component="Responsive_MobileFrame" data-tokens='{"grid-columns":"1 col","navigation":"Fixed Bottom Tab Bar","touch-target":"44px min"}'>
+                                <div class="w-14 h-1 bg-slate-700 rounded-full mx-auto mb-2"></div>
+                                <div class="bg-slate-50 rounded-2xl p-2.5 h-56 flex flex-col justify-between">
+                                    <div class="space-y-2">
+                                        <div class="h-7 rounded-xl bg-slate-200/80 flex items-center px-2.5 text-[9px] text-slate-500">Tìm kiếm ghi chú...</div>
+                                        <div class="rounded-xl bg-purple-100 border border-purple-200 p-2">
+                                            <p class="font-bold text-[10px] text-slate-800">Ghi chú Mobile</p>
+                                            <p class="text-[9px] text-slate-600 mt-0.5">Kéo thả mượt mà bằng cảm ứng.</p>
+                                        </div>
+                                        <div class="rounded-xl bg-orange-100 border border-orange-200 p-2">
+                                            <p class="font-bold text-[10px] text-slate-800">Nhắc nhở 18:00</p>
+                                        </div>
+                                    </div>
+                                    <div class="h-7 rounded-xl bg-white border border-slate-200 flex items-center justify-around text-[9px] text-amber-600 font-bold">
+                                        <span>Ghi chú</span><span>Nhắc nhở</span><span>Ưu tiên</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Bottom UI Kit Tokens -->
+                        <div class="inspect-node bg-white rounded-2xl p-4 border border-slate-200 flex flex-wrap items-center justify-between gap-4" data-component="UI_Kit_Atoms" data-tokens='{"buttons":"Rounded-xl / Pill","toast":"Slide-up Notification","theme":"Light & Dark Mode"}'>
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-bold text-slate-400 uppercase mr-1">UI Atoms:</span>
+                                <button class="px-3.5 py-1.5 rounded-xl bg-amber-500 text-white font-semibold text-xs shadow-xs">Lưu ghi chú</button>
+                                <button class="px-3 py-1.5 rounded-full bg-violet-500/15 text-violet-700 font-semibold text-xs"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Gợi ý AI</button>
+                            </div>
+                            <div class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-medium shadow-xs">
+                                <i class="fa-solid fa-circle-check"></i>
+                                <span>Toast: Đã lưu ghi chú thành công!</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+
+        <!-- RIGHT SIDEBAR: DESIGN & INSPECT PANEL -->
+        <aside class="w-64 bg-figma-panel border-l border-figma-border flex flex-col shrink-0 z-30 hidden md:flex">
+            <!-- Tabs -->
+            <div class="flex border-b border-figma-border px-3 pt-2 gap-4">
+                <button class="pb-2 text-xs font-semibold text-white border-b-2 border-figma-blue">Inspect</button>
+                <button onclick="openPresentationMode()" class="pb-2 text-xs font-medium text-figma-muted hover:text-white">Prototype</button>
+            </div>
+
+            <div class="p-3.5 space-y-4 overflow-y-auto flex-1">
+                <!-- Selected Node Info -->
+                <div>
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-figma-muted mb-1.5">Selected Component</p>
+                    <div class="p-2.5 rounded-lg bg-figma-bg border border-figma-border flex items-center gap-2">
+                        <i class="fa-solid fa-diamond text-figma-purple text-xs"></i>
+                        <span id="inspector-component-name" class="font-mono text-xs text-white truncate">BrandHeroHeader</span>
+                    </div>
+                </div>
+
+                <!-- Artboard Dimensions -->
+                <div>
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-figma-muted mb-1.5">Frame Layout</p>
+                    <div class="grid grid-cols-2 gap-2 font-mono text-[11px]">
+                        <div class="px-2.5 py-1.5 rounded bg-figma-bg border border-figma-border flex justify-between">
+                            <span class="text-figma-muted">W</span><span class="text-white">1120</span>
+                        </div>
+                        <div class="px-2.5 py-1.5 rounded bg-figma-bg border border-figma-border flex justify-between">
+                            <span class="text-figma-muted">H</span><span class="text-white">720</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Design Tokens / CSS Properties -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-figma-muted">Design Tokens & CSS</p>
+                        <button onclick="copyInspectorTokens()" class="text-[10px] text-figma-blue hover:underline">Copy CSS</button>
+                    </div>
+                    <div id="inspector-tokens-list" class="p-3 rounded-lg bg-figma-bg border border-figma-border font-mono text-[11px] space-y-1.5 text-slate-300">
+                        <!-- Dynamically populated -->
+                    </div>
+                </div>
+
+                <!-- Interactive Prototype Action -->
+                <div class="pt-2 border-t border-figma-border">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-figma-muted mb-2">Trình chiếu & Trải nghiệm</p>
+                    <button onclick="openPresentationMode()" class="w-full py-2.5 rounded-lg bg-figma-blue hover:bg-sky-500 text-white font-semibold text-xs flex items-center justify-center gap-2 transition-colors">
+                        <i class="fa-solid fa-expand"></i> Mở Presentation Mode
+                    </button>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- ==================== PRESENTATION MODE MODAL (FULLSCREEN SLIDE DECK) ==================== -->
+    <div id="presentation-overlay" class="hidden fixed inset-0 z-50 bg-neutral-950 flex flex-col">
+        <!-- Top Presentation Header -->
+        <div class="h-12 px-5 bg-neutral-900/90 border-b border-neutral-800 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <span class="px-2 py-0.5 rounded bg-figma-blue text-white font-bold text-[10px]">PROTOTYPE</span>
+                <span id="present-slide-title" class="text-sm font-semibold text-white">01. Cover & Brand Identity</span>
+            </div>
+            <div class="flex items-center gap-3">
+                <span id="present-counter" class="font-mono text-xs text-neutral-400">1 / 5</span>
+                <button onclick="closePresentationMode()" class="px-3 py-1.5 rounded-lg bg-neutral-800 hover:bg-rose-600 text-white text-xs font-semibold transition-colors">
+                    <i class="fa-solid fa-xmark mr-1"></i> Thoát (ESC)
+                </button>
+            </div>
+        </div>
+
+        <!-- Slide Stage -->
+        <div class="flex-1 flex items-center justify-center p-4 sm:p-8 overflow-auto relative">
+            <button onclick="changePresentSlide(-1)" class="fixed left-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-neutral-800/90 hover:bg-figma-blue text-white flex items-center justify-center shadow-lg z-20 transition-colors">
+                <i class="fa-solid fa-chevron-left"></i>
+            </button>
+
+            <div id="present-stage-container" class="max-w-[1120px] w-full flex justify-center present-animate">
+                <!-- Cloned Artboard renders here -->
+            </div>
+
+            <button onclick="changePresentSlide(1)" class="fixed right-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-neutral-800/90 hover:bg-figma-blue text-white flex items-center justify-center shadow-lg z-20 transition-colors">
+                <i class="fa-solid fa-chevron-right"></i>
+            </button>
+        </div>
+
+        <!-- Bottom Slide Dots -->
+        <div class="h-11 bg-neutral-900/90 border-t border-neutral-800 flex items-center justify-center gap-2">
+            <button onclick="goToPresentSlide(0)" class="present-dot w-2.5 h-2.5 rounded-full bg-figma-blue"></button>
+            <button onclick="goToPresentSlide(1)" class="present-dot w-2.5 h-2.5 rounded-full bg-neutral-600"></button>
+            <button onclick="goToPresentSlide(2)" class="present-dot w-2.5 h-2.5 rounded-full bg-neutral-600"></button>
+            <button onclick="goToPresentSlide(3)" class="present-dot w-2.5 h-2.5 rounded-full bg-neutral-600"></button>
+            <button onclick="goToPresentSlide(4)" class="present-dot w-2.5 h-2.5 rounded-full bg-neutral-600"></button>
+        </div>
+    </div>
+
+    <!-- ==================== JAVASCRIPT CONTROLLER ==================== -->
+    <script>
+        const PAGE_METADATA = [
+            { title: '01. Cover & Brand Identity', x: 0, y: 0 },
+            { title: '02. User Flow & Authentication Screens', x: 1240, y: 0 },
+            { title: '03. Core Workspace & Note Cards UI', x: 2480, y: 0 },
+            { title: '04. AI Assistant & Smart Features', x: 3720, y: 0 },
+            { title: '05. Responsive Design & Component Library', x: 4960, y: 0 }
+        ];
+
+        let currentPageIndex = 0;
+        let camera = { x: 60, y: 40, scale: 0.65 };
+        let isDraggingCanvas = false;
+        let dragStart = { x: 0, y: 0 };
+        let activeTool = 'move';
+        let presentSlideIndex = 0;
+
+        const viewport = document.getElementById('figma-viewport');
+        const world = document.getElementById('figma-world');
+
+        // ==================== INITIALIZATION ====================
+        window.addEventListener('DOMContentLoaded', () => {
+            focusPage(0, false);
+            setupCanvasInteractions();
+            setupComponentInspector();
+            updateLayersTree(0);
+        });
+
+        // ==================== CAMERA PAN & ZOOM ====================
+        function applyCameraTransform(smooth = false) {
+            if (smooth) {
+                world.classList.add('smooth-camera');
+            } else {
+                world.classList.remove('smooth-camera');
+            }
+            world.style.transform = `translate(${camera.x}px, ${camera.y}px) scale(${camera.scale})`;
+            document.getElementById('zoom-level-text').textContent = `${Math.round(camera.scale * 100)}%`;
+        }
+
+        function focusPage(index, smooth = true) {
+            currentPageIndex = index;
+            const page = PAGE_METADATA[index];
+            const vpRect = viewport.getBoundingClientRect();
+
+            // Fit artboard (1120x740) nicely inside viewport
+            const scaleX = (vpRect.width - 80) / 1120;
+            const scaleY = (vpRect.height - 90) / 750;
+            camera.scale = Math.max(0.35, Math.min(0.95, Math.min(scaleX, scaleY)));
+
+            camera.x = (vpRect.width - 1120 * camera.scale) / 2 - page.x * camera.scale;
+            camera.y = (vpRect.height - 740 * camera.scale) / 2 - page.y * camera.scale;
+
+            applyCameraTransform(smooth);
+            updateActivePageUI(index);
+            updateLayersTree(index);
+        }
+
+        function fitAllArtboards() {
+            const vpRect = viewport.getBoundingClientRect();
+            const totalWidth = 6120;
+            camera.scale = Math.max(0.14, (vpRect.width - 60) / totalWidth);
+            camera.x = 30;
+            camera.y = (vpRect.height - 740 * camera.scale) / 2;
+            applyCameraTransform(true);
+        }
+
+        function adjustZoom(delta) {
+            const vpRect = viewport.getBoundingClientRect();
+            const centerX = vpRect.width / 2;
+            const centerY = vpRect.height / 2;
+            zoomAtPoint(camera.scale + delta, centerX, centerY);
+        }
+
+        function zoomAtPoint(newScale, screenX, screenY) {
+            newScale = Math.max(0.15, Math.min(2.0, newScale));
+            const worldX = (screenX - camera.x) / camera.scale;
+            const worldY = (screenY - camera.y) / camera.scale;
+
+            camera.scale = newScale;
+            camera.x = screenX - worldX * camera.scale;
+            camera.y = screenY - worldY * camera.scale;
+            applyCameraTransform(false);
+        }
+
+        function setupCanvasInteractions() {
+            // Mouse Drag Panning
+            viewport.addEventListener('mousedown', (e) => {
+                // Allow panning on empty canvas or when Hand tool is active or middle click
+                const clickedArtboard = e.target.closest('.inspect-node');
+                if (activeTool === 'hand' || e.button === 1 || !clickedArtboard) {
+                    isDraggingCanvas = true;
+                    dragStart = { x: e.clientX - camera.x, y: e.clientY - camera.y };
+                    viewport.classList.add('panning');
+                }
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (!isDraggingCanvas) return;
+                camera.x = e.clientX - dragStart.x;
+                camera.y = e.clientY - dragStart.y;
+                applyCameraTransform(false);
+            });
+
+            window.addEventListener('mouseup', () => {
+                isDraggingCanvas = false;
+                viewport.classList.remove('panning');
+            });
+
+            // Wheel Zoom & Pan
+            viewport.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                const rect = viewport.getBoundingClientRect();
+                const mouseX = e.clientX - rect.left;
+                const mouseY = e.clientY - rect.top;
+
+                if (e.ctrlKey || e.metaKey) {
+                    const zoomFactor = e.deltaY < 0 ? 1.08 : 0.92;
+                    zoomAtPoint(camera.scale * zoomFactor, mouseX, mouseY);
+                } else {
+                    camera.x -= e.deltaX;
+                    camera.y -= e.deltaY;
+                    applyCameraTransform(false);
+                }
+            }, { passive: false });
+
+            // Keyboard Shortcuts
+            window.addEventListener('keydown', (e) => {
+                if (!document.getElementById('presentation-overlay').classList.contains('hidden')) {
+                    if (e.key === 'Escape') closePresentationMode();
+                    if (e.key === 'ArrowRight') changePresentSlide(1);
+                    if (e.key === 'ArrowLeft') changePresentSlide(-1);
+                    return;
+                }
+                if (e.key.toLowerCase() === 'v') setActiveTool('move');
+                if (e.key.toLowerCase() === 'h') setActiveTool('hand');
+            });
+        }
+
+        function setActiveTool(tool) {
+            activeTool = tool;
+            const moveBtn = document.getElementById('tool-move');
+            const handBtn = document.getElementById('tool-hand');
+            if (tool === 'move') {
+                moveBtn.className = 'w-8 h-8 rounded-md bg-figma-blue text-white flex items-center justify-center transition-colors';
+                handBtn.className = 'w-8 h-8 rounded-md hover:bg-figma-hover text-figma-text flex items-center justify-center transition-colors';
+                viewport.style.cursor = 'grab';
+            } else {
+                handBtn.className = 'w-8 h-8 rounded-md bg-figma-blue text-white flex items-center justify-center transition-colors';
+                moveBtn.className = 'w-8 h-8 rounded-md hover:bg-figma-hover text-figma-text flex items-center justify-center transition-colors';
+                viewport.style.cursor = 'grab';
+            }
+        }
+
+        // ==================== SIDEBAR & LAYERS ====================
+        function updateActivePageUI(index) {
+            document.querySelectorAll('.page-nav-btn').forEach((btn, idx) => {
+                if (idx === index) {
+                    btn.className = 'page-nav-btn w-full text-left px-2.5 py-2 rounded-md bg-figma-blue/20 text-white font-medium flex items-center gap-2 transition-colors';
+                    btn.firstElementChild.outerHTML = '<i class="fa-solid fa-check text-[10px] text-figma-blue"></i>';
+                } else {
+                    btn.className = 'page-nav-btn w-full text-left px-2.5 py-2 rounded-md hover:bg-figma-hover text-figma-muted hover:text-white flex items-center gap-2 transition-colors';
+                    btn.firstElementChild.outerHTML = '<span class="w-2.5"></span>';
+                }
+            });
+
+            document.querySelectorAll('.figma-artboard').forEach((ab, idx) => {
+                ab.classList.toggle('selected-artboard', idx === index);
+            });
+
+            document.getElementById('floating-page-indicator').textContent = `Page 0${index + 1} / 05 — ${PAGE_METADATA[index].title.slice(4)}`;
+        }
+
+        function updateLayersTree(pageIndex) {
+            const artboard = document.getElementById(`artboard-${pageIndex}`);
+            const nodes = artboard.querySelectorAll('.inspect-node');
+            const tree = document.getElementById('layers-tree');
+
+            let html = `
+                <div class="px-2 py-1.5 rounded bg-figma-blue/15 text-figma-blue font-semibold flex items-center gap-1.5">
+                    <i class="fa-solid fa-hashtag text-[10px]"></i>
+                    <span>${PAGE_METADATA[pageIndex].title}</span>
+                </div>
+            `;
+
+            nodes.forEach((node) => {
+                const name = node.dataset.component;
+                html += `
+                    <button onclick="selectLayerNode('${pageIndex}', '${name}')" class="w-full text-left pl-5 pr-2 py-1.5 rounded hover:bg-figma-hover text-figma-text flex items-center gap-2 transition-colors">
+                        <i class="fa-solid fa-diamond text-[9px] text-figma-purple"></i>
+                        <span class="truncate">${name}</span>
+                    </button>
+                `;
+            });
+
+            tree.innerHTML = html;
+        }
+
+        function selectLayerNode(pageIndex, componentName) {
+            const artboard = document.getElementById(`artboard-${pageIndex}`);
+            const target = artboard.querySelector(`[data-component="${componentName}"]`);
+            if (target) inspectElement(target);
+        }
+
+        function prevPage() {
+            focusPage((currentPageIndex - 1 + PAGE_METADATA.length) % PAGE_METADATA.length);
+        }
+
+        function nextPage() {
+            focusPage((currentPageIndex + 1) % PAGE_METADATA.length);
+        }
+
+        // ==================== COMPONENT INSPECTOR ====================
+        function setupComponentInspector() {
+            document.querySelectorAll('.inspect-node').forEach(node => {
+                node.addEventListener('click', (e) => {
+                    if (activeTool === 'hand') return;
+                    e.stopPropagation();
+                    const parentArtboard = node.closest('[data-page-index]');
+                    if (parentArtboard) {
+                        const idx = parseInt(parentArtboard.dataset.pageIndex, 10);
+                        if (idx !== currentPageIndex) updateActivePageUI(idx);
+                    }
+                    inspectElement(node);
+                });
+            });
+
+            // Initialize inspector with first component
+            const first = document.querySelector('.inspect-node');
+            if (first) inspectElement(first);
+        }
+
+        function inspectElement(node) {
+            document.querySelectorAll('.inspect-node').forEach(n => n.classList.remove('active-node'));
+            node.classList.add('active-node');
+
+            const name = node.dataset.component || 'Frame';
+            document.getElementById('inspector-component-name').textContent = name;
+
+            let tokens = {};
+            try {
+                tokens = JSON.parse(node.dataset.tokens || '{}');
+            } catch {}
+
+            const list = document.getElementById('inspector-tokens-list');
+            list.innerHTML = Object.entries(tokens).map(([k, v]) => `
+                <div>
+                    <span class="text-sky-400">${k}:</span>
+                    <span class="text-amber-300 break-all">${v};</span>
+                </div>
+            `).join('');
+        }
+
+        function copyInspectorTokens() {
+            const text = document.getElementById('inspector-tokens-list').innerText;
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            textarea.remove();
+        }
+
+        // ==================== PRESENTATION MODE ====================
+        function openPresentationMode() {
+            presentSlideIndex = currentPageIndex;
+            document.getElementById('presentation-overlay').classList.remove('hidden');
+            renderPresentSlide();
+        }
+
+        function closePresentationMode() {
+            document.getElementById('presentation-overlay').classList.add('hidden');
+        }
+
+        function changePresentSlide(delta) {
+            presentSlideIndex = (presentSlideIndex + delta + PAGE_METADATA.length) % PAGE_METADATA.length;
+            renderPresentSlide();
+        }
+
+        function goToPresentSlide(idx) {
+            presentSlideIndex = idx;
+            renderPresentSlide();
+        }
+
+        function renderPresentSlide() {
+            const stage = document.getElementById('present-stage-container');
+            const sourceArtboard = document.querySelector(`#artboard-${presentSlideIndex} .figma-artboard`);
+            const clone = sourceArtboard.cloneNode(true);
+            clone.classList.remove('selected-artboard');
+            clone.style.width = '100%';
+            clone.style.maxWidth = '1120px';
+
+            stage.innerHTML = '';
+            stage.classList.remove('present-animate');
+            void stage.offsetWidth;
+            stage.classList.add('present-animate');
+            stage.appendChild(clone);
+
+            document.getElementById('present-slide-title').textContent = PAGE_METADATA[presentSlideIndex].title;
+            document.getElementById('present-counter').textContent = `${presentSlideIndex + 1} / ${PAGE_METADATA.length}`;
+
+            document.querySelectorAll('.present-dot').forEach((dot, i) => {
+                dot.className = i === presentSlideIndex
+                    ? 'present-dot w-6 h-2.5 rounded-full bg-figma-blue transition-all'
+                    : 'present-dot w-2.5 h-2.5 rounded-full bg-neutral-600 hover:bg-neutral-400 transition-all';
+            });
+        }
+    </script>
 </body>
 </html>
-
